@@ -25,18 +25,25 @@ def set_order(player_list):
 def choose_game_lenght(num_players):
     print()
     game_type = input('Enter game type (Normal/Vendee Globe/MiniTransat/Route du Rhum/Other): ').lower().strip()
+    game_type = ''.join([c[0] for c in game_type.split()]) if ' ' in game_type else game_type
+    if len(game_type) > 3:
+        game_type = game_type[0]
     norm_lenght = 1000 if (num_players == 3 or num_players == 6) else 1500
     match game_type:
-        case 'normal':
+        case 'n':
             return norm_lenght, norm_lenght
-        case 'vendee globe':
+        case 'vg':
             return 21600, norm_lenght
-        case 'minitransat':
+        case 'm':
             return 4200, norm_lenght
-        case 'route de rhum':
+        case 'rdr':
             return 3500, norm_lenght
-        case 'other':
-            return int(input('Enter race lenght: ')), norm_lenght
+        case 'o':
+            while True:
+                try:
+                    return int(input('Enter race lenght: ')), norm_lenght
+                except ValueError:
+                    print('Invalid input. Please enter a valid integer.')
         case _:
             return choose_game_lenght(num_players)
 
@@ -48,7 +55,7 @@ def find_worst_player(player_list):
     worst_score = float('inf')
     worst_i = -1
     for i, player in enumerate(player_list):
-        if player.score < worst_score:
-            worst_score = player.score
+        if player.temp_milles < worst_score:
+            worst_score = player.temp_milles
             worst_i = i
     return player_list[worst_i], worst_i

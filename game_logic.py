@@ -1,3 +1,6 @@
+from collections import Counter
+
+
 def draw_empty():
     return input('Is the draw pile empty? (y/N): ').lower() == 'y'
 
@@ -7,21 +10,58 @@ def has_been_played(joker, playerClass):
             return True
     return False
 
+def bon_vent_check(status_hold):
+    counts = Counter(status_hold)
+    return (len(counts) == 1 and list(counts.keys()) == ['Bon vent']) or (len(counts) == 0)
+
+def remove_status(player, status):
+    if status in player.status_hold:
+        player.status_hold.remove(status)
+    elif player.status == status and (bon_vent_check(player.status_hold)):
+        player.status = 'Bon vent'
+    elif player.status == status:
+        player.status = player.status_hold.pop(0)
+
+def remove_status_from_joker(player, joker):
+    match joker:
+        case 'Vieux loup de mer':
+            while player.status == 'Detresse' or 'Detresse' in player.status_hold:
+                remove_status(player, 'Detresse')
+        case 'Tacticien':
+            while player.status == 'Encalmine' or 'Encalmine' in player.status_hold:
+                remove_status(player, 'Encalmine')
+            while player.status == 'Protest' or 'Protest' in player.status_hold:
+                remove_status(player, 'Protest')
+        case 'Kit Bricolage':
+            while player.status == 'Avarie' or 'Avarie' in player.status_hold:
+                remove_status(player, 'Avarie')
+        case _:
+            pass
+
 def mistoufle_check(player, joker, playerClass):
     if has_been_played(joker, playerClass):
-        return
+        return False
     has_joker = input(f'Does {player.skipper} have a {joker} joker? (y/N): ').lower() == 'y'
     if has_joker:
         print(f'{player.skipper} has a Mistoufle!')
-        round_len = playerClass.round_len
-        player.temp_milles = 300 + player.temp_milles if player.temp_milles <= round_len else player.temp_milles - 300
-        player.take_turn(playerClass)
+        round_len = min(playerClass.round_len, player.remaining_distance)
+        change = 300 if player.temp_milles <= round_len else -300
+        player.true_milles += change
+        player.temp_milles += change
+        player.jokers.append(joker)
+        remove_status_from_joker(player, joker)
+        player.has_mistoufle = True
+        if player.temp_milles == playerClass.round_len:
+            return True
+        if player.true_milles == playerClass.game_length:
+            return True
+        return player.take_turn(playerClass, round_len)
 
 def bon_vent(self):
-    if self.status == 'Not Started' or self.status =='Encalmine':
-        self.status = 'Bon vent'
+    if self.status == 'Not Started' or self.status =='Encalmine' or 'Not Started' in self.status_hold or 'Encalmine' in self.status_hold:
+        remove_status(self, self.status) if self.status == 'Not Started' else remove_status(self, 'Encalmine')
         self.has_bv_during_dr = True
-    elif self.status == 'Depart Retardé':
+    elif self.status == 'Depart Retardé' or 'Depart Retardé' in self.status_hold:
         self.has_bv_during_dr = True
     else:
         print('You cannot receive Bon Vent')
@@ -33,8 +73,8 @@ def panique_a_bord(target_id, playerClass, self):
         return True
     for player in playerClass.players:
         if player.id == target_id:
-            player.status_hold.insert(0, player.status)
             if player.status == 'Bon vent':
+                player.status_hold.insert(0, player.status)
                 player.status = 'Panique'
             else:
                 player.status_hold.insert(0, 'Panique')
@@ -42,38 +82,55 @@ def panique_a_bord(target_id, playerClass, self):
 def encalmine(target_id, playerClass, self):
     if target_id == self.id:
         print('You cannot target your own ship')
-        return True
+        return 'retry'
     for player in playerClass.players:
         if player.id == target_id:
-            if 'Tacticien' in player.jokers:
-                print(f'{player.skipper} has the Tacticien, you cannot use this card!')
+            retry = mistoufle_check(player, 'Tacticien', playerClass)
+            if retry:
+                return 'round_over'
+            if player.true_milles == playerClass.game_length:
                 return True
-            mistoufle_check(player, 'Tacticien', playerClass)
+            if player.temp_milles == playerClass.round_len:
+                return True
+            if 'Tacticien' in player.jokers and not player.has_mistoufle:
+                print(f'{player.skipper} has the Tacticien, you cannot use this card!')
+                return 'retry'
+            if player.has_mistoufle:
+                player.has_mistoufle = False
+                return player.has_mistoufle
             if player.status == 'Bon vent':
                 player.status = 'Encalmine'
             else:
                 player.status_hold.insert(0, 'Encalmine')
 
+
 def detresse(target_id, playerClass, self):
     if target_id == self.id:
         print('You cannot target your own ship')
-        return True
+        return 'retry'
     for player in playerClass.players:
         if player.id == target_id:
-            if 'Vieux loup de mer' in player.jokers:
-                print(f'{player.skipper} has the Vieux loup de mer, you cannot use this card!')
+            retry = mistoufle_check(player, 'Vieux loup de mer', playerClass)
+            if retry:
+                return 'round_over'
+            if player.true_milles == playerClass.game_length:
                 return True
-            mistoufle_check(player, 'Vieux loup de mer', playerClass)
+            if player.temp_milles == playerClass.round_len:
+                return True
+            if 'Vieux loup de mer' in player.jokers and not player.has_mistoufle:
+                print(f'{player.skipper} has the Vieux loup de mer, you cannot use this card!')
+                return 'retry'
+            if player.has_mistoufle:
+                player.has_mistoufle = False
+                return player.has_mistoufle
             if player.status == 'Bon vent':
                 player.status = 'Detresse'
             else:
                 player.status_hold.insert(0, 'Detresse')
 
 def sauvetage(self):
-    if self.status == 'Detresse':
-        self.status = 'Bon vent'
-    elif 'Detresse' in self.status_hold:
-        self.status_hold.remove('Detresse')
+    if self.status == 'Detresse' or 'Detresse' in self.status_hold:
+        remove_status(self, 'Detresse')
     else:
         print('You have no Detresse to rescue')
         return True
@@ -82,13 +139,22 @@ def sauvetage(self):
 def avarie(target_id, playerClass, self):
     if target_id == self.id:
         print('You cannot target your own ship')
-        return True
+        return 'retry'
     for player in playerClass.players:
         if player.id == target_id:
-            if 'Kit Bricolage' in player.jokers:
-                print(f'{player.skipper} has the Kit Bricolage, you cannot use this card!')
+            retry = mistoufle_check(player, 'Kit Bricolage', playerClass)
+            if retry:
+                return 'round_over'
+            if player.true_milles == playerClass.game_length:
                 return True
-            mistoufle_check(player, 'Kit Bricolage', playerClass)
+            if player.temp_milles == playerClass.round_len:
+                return True
+            if 'Kit Bricolage' in player.jokers and not player.has_mistoufle:
+                print(f'{player.skipper} has the Kit Bricolage, you cannot use this card!')
+                return 'retry'
+            if player.has_mistoufle:
+                player.has_mistoufle = False
+                return player.has_mistoufle
             if player.status == 'Bon vent':
                 player.status = 'Avarie'
             else:
@@ -97,50 +163,47 @@ def avarie(target_id, playerClass, self):
 def protest(target_id, playerClass, self):
     if target_id == self.id:
         print('You cannot protest yourself')
-        return True
+        return 'retry'
     for player in playerClass.players:
         if player.id == target_id:
-            if 'Tacticien' in player.jokers:
-                print(f'{player.skipper} has the Tacticien, you cannot use this card!')
+            retry = mistoufle_check(player, 'Tacticien', playerClass)
+            if retry:
+                return 'round_over'
+            if player.true_milles == playerClass.game_length:
                 return True
-            mistoufle_check(player, 'Tacticien', playerClass)
+            if player.temp_milles == playerClass.round_len:
+                return True
+            if 'Tacticien' in player.jokers and (not player.has_mistoufle):
+                print(f'{player.skipper} has the Tacticien, you cannot use this card!')
+                return 'retry'
+            if player.has_mistoufle:
+                player.has_mistoufle = False
+                return player.has_mistoufle
             if player.status == 'Bon vent':
                 player.status = 'Protest'
             else:
                 player.status_hold.insert(0, 'Protest')
 
 def reparation(self):
-    if self.status == 'Protest':
-        self.status = 'Bon vent'
-    elif 'Protest' in self.status_hold:
-        self.status_hold.remove('Protest')
+    if self.status == 'Protest' or 'Protest' in self.status_hold:
+        remove_status(self, 'Protest')
     else:
         print('You have no Protest to repair')
         return True
 
 def tacticien(self):
-    if self.status == 'Protest' or self.status == 'Encalmine':
-        self.status = 'Bon vent'
-    elif 'Protest' in self.status_hold:
-        self.status_hold.remove('Protest')
-    elif 'Encalmine' in self.status_hold:
-        self.status_hold.remove('Encalmine')
+    if self.status == 'Protest' or self.status == 'Encalmine' or 'Protest' in self.status_hold or 'Encalmine' in self.status_hold:
+        remove_status_from_joker(self, 'Tacticien')
     self.jokers.append('Tacticien')
 
 def vieux_loup_de_mer(self):
-    if self.status == 'Detresse':
-        self.status = 'Bon vent'
-    elif 'Detresse' in self.status_hold:
-        self.status_hold.remove('Detresse')
+    remove_status_from_joker(self, 'Vieux loup de mer')
     self.jokers.append('Vieux loup de mer')
 
 
 def kit_bricolage(self):
-            if self.status == 'Avarie':
-                self.status = 'Bon vent'
-            elif 'Avarie' in self.status_hold:
-                self.status_hold.remove('Avarie')
-            self.jokers.append('Kit Bricolage')
+    remove_status_from_joker(self, 'Kit Bricolage')
+    self.jokers.append('Kit Bricolage')
 
 
 def depart_retarde(self, playerClass):
@@ -154,10 +217,8 @@ def depart_retarde(self, playerClass):
     self.is_dr_master = True
 
 def fin_davarie(self):
-    if self.status == 'Avarie':
-        self.status = 'Bon vent'
-    elif 'Avarie' in self.status_hold:
-        self.status_hold.remove('Avarie')
+    if self.status == 'Avarie' or 'Avarie' in self.status_hold:
+        remove_status(self, 'Avarie')
     else:
         print('You have no Avarie to repair')
         return True
