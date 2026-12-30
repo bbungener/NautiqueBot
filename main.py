@@ -73,7 +73,8 @@ def main() -> None:
                 print()
                 if any(p.true_milles == players.game_length for p in players.players):
                     won_round = True
-                    game_finished = True
+                    if not (any(p.status == 'Protest' or 'Protest' in p.status_hold for p in players.players)):
+                        game_finished = True
                 elif any(p.temp_milles == players.round_len for p in players.players):
                     won_round = True
                 if won_round or game_finished:
