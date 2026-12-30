@@ -1,8 +1,11 @@
 import os
+import subprocess
+
+from player_logic import Player
 
 
-def pretty_print(ordered_players):
-    os.system('cls' if os.name == 'nt' else 'clear')
+def pretty_print(ordered_players: list[Player]) -> None:
+    subprocess.run('cls' if os.name == 'nt' else 'clear', check=False)
     max_chars = max(12, max_chr(ordered_players))
     print('Name'.center(max_chars), end=' | ')
     for player in ordered_players:
@@ -26,7 +29,7 @@ def pretty_print(ordered_players):
         print(f"{str(player.status).center(max_chars)}", end=' | ')
     print()
 
-def max_chr(ordered_players):
+def max_chr(ordered_players: list[Player]) -> int:
     max_name = max(len(str(player.skipper)) + len(str(player.coskipper)) if player.coskipper else len(str(player.skipper)) for player in ordered_players)
     max_status = max(len(str(player.status)) for player in ordered_players)
     return max(max_name, max_status)

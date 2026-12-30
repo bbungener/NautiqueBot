@@ -17,12 +17,31 @@ from game_logic import (
     tacticien,
     vieux_loup_de_mer,
 )
-from setup import choose_game_lenght
+from setup import choose_game_lenght, set_order
 
+
+class Players:
+    def __init__(self, players) -> None:
+        self._players = players
+        for i, player in enumerate(self.players):
+            player.id = i + 1
+        num_players = len(self.players)
+        self.game_length, self.round_len = choose_game_lenght(num_players)
+
+    def __repr__(self) -> str:
+        return repr(self.players)
+
+    @property
+    def players(self) -> list:
+        return self._players
+
+    @players.setter
+    def players(self, value) -> None:
+        self._players = value
 
 class Player:
 
-    def __init__(self, id, coskipper = None,):
+    def __init__(self, id: int, coskipper: bool | None = None,) -> None:
         self.skipper = input('Enter skipper name: ').capitalize().strip()
         self.coskipper = coskipper
         if coskipper:
@@ -47,12 +66,18 @@ class Player:
         self.remaining_distance = 0
         self.has_mistoufle = False
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         if self.coskipper:
             return f"{self.skipper}/{self.coskipper} - {self.status} miles"
         return f"{self.skipper} - {self.status} miles"
 
-    def take_turn(self, playersClass, *args):
+    def __eq__(self, other) -> bool:
+        return isinstance(other, Player) and (self.skipper == other.skipper and self.coskipper == other.coskipper and self.id == other.id)
+
+    def __hash__(self) -> int:
+        return hash(repr(self))
+
+    def take_turn(self, playersClass: Players, *args) -> bool | None:
         round_len = playersClass.round_len if len(args) == 0 else args[0]
         card = input('Enter card: ').strip().lower()
         player = input('Enter card target (Enter for self): ').strip()
@@ -170,32 +195,13 @@ class Player:
         if draw:
             return draw
 
-class Players:
-    def __init__(self, players):
-        self._players = players
-        for i, player in enumerate(self.players):
-            player.id = i + 1
-        num_players = len(self.players)
-        self.game_length, self.round_len = choose_game_lenght(num_players)
-
-    def __repr__(self):
-        return repr(self.players)
-
-    @property
-    def players(self):
-        return self._players
-
-    @players.setter
-    def players(self, value):
-        self._players = value
-
-def player_has_won(players, race_len):
+def player_has_won(players: list[Player], race_len: int) -> bool:
     for player in players:
         if player.true_milles == race_len:
             return True
     return False
 
-def find_winner(players, race_len, mile_type='true_milles') -> Player:
+def find_winner(players: list[Player], race_len: int, mile_type: str = 'true_milles') -> Player:
     highest_milles = 0
     winner = random.choice(players)
     if mile_type == 'temp_milles':
@@ -205,6 +211,9 @@ def find_winner(players, race_len, mile_type='true_milles') -> Player:
             elif player.temp_milles > highest_milles:
                 highest_milles = player.temp_milles
                 winner = player
+            elif player.temp_milles == highest_milles:
+                winner = [winner]
+                winner.append(player)
     else:
         for player in players:
             if player.true_milles == race_len:
@@ -212,4 +221,4 @@ def find_winner(players, race_len, mile_type='true_milles') -> Player:
             elif player.true_milles > highest_milles:
                 highest_milles = player.true_milles
                 winner = player
-    return winner
+    return winner if not isinstance(winner, list) else set_order(winner)[0]

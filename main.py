@@ -1,4 +1,5 @@
 import os
+import subprocess
 import sys
 
 from display import pretty_print
@@ -6,8 +7,8 @@ from player_logic import Player, Players, find_winner, player_has_won
 from setup import set_new_order, set_order
 
 
-def main():
-    os.system('cls' if os.name == 'nt' else 'clear')
+def main() -> None:
+    subprocess.run('cls' if os.name == 'nt' else 'clear', check=False)
     player_list = []
     while True:
         try:

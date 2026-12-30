@@ -1,4 +1,4 @@
-def find_oldest_player(player_list):
+def find_oldest_player(player_list: list) -> int:
     best_age = 0
     best_i = -1
     for i, player in enumerate(player_list):
@@ -7,13 +7,13 @@ def find_oldest_player(player_list):
             best_i = i
     return best_i
 
-def set_order(player_list):
+def set_order(player_list: list) -> list:
     players = player_list
     for i, player in enumerate(players):
         if player.skipper == 'Cedric' or player.coskipper == 'Cedric':
             temp_players = players[:i] + players[i+1:]
             first_player = player
-            oldest_i = None
+            oldest_i = 0
             break
     else:
         first_player = None
@@ -22,7 +22,7 @@ def set_order(player_list):
 
     return [first_player] + temp_players if first_player else [players[oldest_i]] + temp_players
 
-def choose_game_lenght(num_players):
+def choose_game_lenght(num_players: int) -> tuple[int, int]:
     print()
     game_type = input('Enter game type (Normal/Vendee Globe/MiniTransat/Route du Rhum/Other): ').lower().strip()
     game_type = ''.join([c[0] for c in game_type.split()]) if ' ' in game_type else game_type
@@ -47,15 +47,23 @@ def choose_game_lenght(num_players):
         case _:
             return choose_game_lenght(num_players)
 
-def set_new_order(player_list):
+def set_new_order(player_list: list) -> list:
     worst_player, i = find_worst_player(player_list)
     return [worst_player] + player_list[i+1:] + player_list[:i]
 
-def find_worst_player(player_list):
+def find_worst_player(player_list: list) -> tuple:
     worst_score = float('inf')
     worst_i = -1
     for i, player in enumerate(player_list):
         if player.temp_milles < worst_score:
             worst_score = player.temp_milles
             worst_i = i
+        elif player.temp_milles == worst_score:
+            if isinstance(worst_i, int):
+                worst_i = [worst_i]
+            worst_i.append(i)
+    if isinstance(worst_i, list):
+        temp_list = [player_list[index] for index in worst_i]
+        worst_player = set_order(temp_list)[0]
+        return worst_player, player_list.index(worst_player)
     return player_list[worst_i], worst_i

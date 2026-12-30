@@ -1,20 +1,20 @@
 from collections import Counter
 
 
-def draw_empty():
+def draw_empty() -> bool:
     return input('Is the draw pile empty? (y/N): ').lower() == 'y'
 
-def has_been_played(joker, playerClass):
+def has_been_played(joker: str, playerClass) -> bool:
     for player in playerClass.players:
         if joker in player.jokers:
             return True
     return False
 
-def bon_vent_check(status_hold):
+def bon_vent_check(status_hold: list) -> bool:
     counts = Counter(status_hold)
     return (len(counts) == 1 and list(counts.keys()) == ['Bon vent']) or (len(counts) == 0)
 
-def remove_status(player, status):
+def remove_status(player, status: str) -> None:
     if status in player.status_hold:
         player.status_hold.remove(status)
     elif player.status == status and (bon_vent_check(player.status_hold)):
@@ -22,7 +22,7 @@ def remove_status(player, status):
     elif player.status == status:
         player.status = player.status_hold.pop(0)
 
-def remove_status_from_joker(player, joker):
+def remove_status_from_joker(player, joker: str) -> None:
     match joker:
         case 'Vieux loup de mer':
             while player.status == 'Detresse' or 'Detresse' in player.status_hold:
@@ -38,7 +38,7 @@ def remove_status_from_joker(player, joker):
         case _:
             pass
 
-def mistoufle_check(player, joker, playerClass):
+def mistoufle_check(player, joker: str, playerClass) -> bool | None:
     if has_been_played(joker, playerClass):
         return False
     has_joker = input(f'Does {player.skipper} have a {joker} joker? (y/N): ').lower() == 'y'
@@ -57,7 +57,7 @@ def mistoufle_check(player, joker, playerClass):
             return True
         return player.take_turn(playerClass, round_len)
 
-def bon_vent(self):
+def bon_vent(self) -> bool | None:
     if self.status == 'Not Started' or self.status =='Encalmine' or 'Not Started' in self.status_hold or 'Encalmine' in self.status_hold:
         remove_status(self, self.status) if self.status == 'Not Started' else remove_status(self, 'Encalmine')
         self.has_bv_during_dr = True
@@ -67,7 +67,7 @@ def bon_vent(self):
         print('You cannot receive Bon Vent')
         return True
 
-def panique_a_bord(target_id, playerClass, self):
+def panique_a_bord(target_id: int, playerClass, self) -> bool | None:
     if target_id == self.id:
         print('You cannot target your own ship')
         return True
@@ -79,7 +79,7 @@ def panique_a_bord(target_id, playerClass, self):
             else:
                 player.status_hold.insert(0, 'Panique')
 
-def encalmine(target_id, playerClass, self):
+def encalmine(target_id: int, playerClass, self) -> str | bool | None:
     if target_id == self.id:
         print('You cannot target your own ship')
         return 'retry'
@@ -104,7 +104,7 @@ def encalmine(target_id, playerClass, self):
                 player.status_hold.insert(0, 'Encalmine')
 
 
-def detresse(target_id, playerClass, self):
+def detresse(target_id: int, playerClass, self) -> str | bool | None:
     if target_id == self.id:
         print('You cannot target your own ship')
         return 'retry'
@@ -128,7 +128,7 @@ def detresse(target_id, playerClass, self):
             else:
                 player.status_hold.insert(0, 'Detresse')
 
-def sauvetage(self):
+def sauvetage(self) -> bool | None:
     if self.status == 'Detresse' or 'Detresse' in self.status_hold:
         remove_status(self, 'Detresse')
     else:
@@ -136,7 +136,7 @@ def sauvetage(self):
         return True
 
 
-def avarie(target_id, playerClass, self):
+def avarie(target_id: int, playerClass, self) -> str | bool | None:
     if target_id == self.id:
         print('You cannot target your own ship')
         return 'retry'
@@ -160,7 +160,7 @@ def avarie(target_id, playerClass, self):
             else:
                 player.status_hold.insert(0, 'Avarie')
 
-def protest(target_id, playerClass, self):
+def protest(target_id: int, playerClass, self) -> str | bool | None:
     if target_id == self.id:
         print('You cannot protest yourself')
         return 'retry'
@@ -184,29 +184,28 @@ def protest(target_id, playerClass, self):
             else:
                 player.status_hold.insert(0, 'Protest')
 
-def reparation(self):
+def reparation(self) -> bool | None:
     if self.status == 'Protest' or 'Protest' in self.status_hold:
         remove_status(self, 'Protest')
     else:
         print('You have no Protest to repair')
         return True
 
-def tacticien(self):
-    if self.status == 'Protest' or self.status == 'Encalmine' or 'Protest' in self.status_hold or 'Encalmine' in self.status_hold:
-        remove_status_from_joker(self, 'Tacticien')
+def tacticien(self) -> None:
+    remove_status_from_joker(self, 'Tacticien')
     self.jokers.append('Tacticien')
 
-def vieux_loup_de_mer(self):
+def vieux_loup_de_mer(self) -> None:
     remove_status_from_joker(self, 'Vieux loup de mer')
     self.jokers.append('Vieux loup de mer')
 
 
-def kit_bricolage(self):
+def kit_bricolage(self) -> None:
     remove_status_from_joker(self, 'Kit Bricolage')
     self.jokers.append('Kit Bricolage')
 
 
-def depart_retarde(self, playerClass):
+def depart_retarde(self, playerClass) -> bool | None:
     for player in playerClass.players:
         if player.temp_milles > 0:
             print('Milles placed, discard and take another card')
@@ -216,7 +215,7 @@ def depart_retarde(self, playerClass):
         player.status = 'Depart Retardé'
     self.is_dr_master = True
 
-def fin_davarie(self):
+def fin_davarie(self) -> bool | None:
     if self.status == 'Avarie' or 'Avarie' in self.status_hold:
         remove_status(self, 'Avarie')
     else:
