@@ -1,3 +1,5 @@
+import random
+
 from game_logic import (
     avarie,
     bon_vent,
@@ -195,7 +197,7 @@ def player_has_won(players, race_len):
 
 def find_winner(players, race_len, mile_type='true_milles') -> Player:
     highest_milles = 0
-    winner = None
+    winner = random.choice(players)
     if mile_type == 'temp_milles':
         for player in players:
             if player.temp_milles == race_len:
