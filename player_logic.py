@@ -99,6 +99,12 @@ class Player:
             self.temp_milles += change
         elif self.is_dr_master and card.isdigit() and self.has_bv_during_dr:
             miles = int(card)
+            if (self.status == 'Encalmine' or 'Encalmine' in self.status_hold) or (self.status == 'Detresse' or 'Detresse' in self.status_hold):
+                print('You cannot use Milles with your current status')
+                return self.take_turn(playersClass, round_len)
+            elif (self.status == 'Avarie' or 'Avarie' in self.status_hold) and miles > 50:
+                print('Limited to 50 milles until you fix your Avarie!')
+                return self.take_turn(playersClass, round_len)
             change = miles if self.temp_milles <= round_len else -miles
             self.true_milles += change
             self.temp_milles += change

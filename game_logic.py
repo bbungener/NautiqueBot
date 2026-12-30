@@ -59,10 +59,16 @@ def mistoufle_check(player, joker: str, playerClass) -> bool | None:
 
 def bon_vent(self) -> bool | None:
     if self.status == 'Not Started' or self.status =='Encalmine' or 'Not Started' in self.status_hold or 'Encalmine' in self.status_hold:
-        remove_status(self, self.status) if self.status == 'Not Started' else remove_status(self, 'Encalmine')
+        if self.status == 'Depart Retardé' or 'Depart Retardé' in self.status_hold:
+            remove_status(self, 'Not Started')
+        else:
+            remove_status(self, self.status) if self.status == 'Not Started' else remove_status(self, 'Encalmine')
+        self.status_hold.append('Bon vent')
         self.has_bv_during_dr = True
     elif self.status == 'Depart Retardé' or 'Depart Retardé' in self.status_hold:
         self.has_bv_during_dr = True
+        remove_status(self, 'Not Started')
+        self.status_hold.append('Bon vent')
     else:
         print('You cannot receive Bon Vent')
         return True
